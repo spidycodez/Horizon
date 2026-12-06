@@ -29,6 +29,7 @@
         ];
 
         let selectedKartId = 1;
+        try { localStorage.removeItem('horizon_selected_car'); } catch (e) { }
         try {
             const urlParams = new URLSearchParams(window.location.search);
             const qCar = parseInt(urlParams.get('car') || urlParams.get('select'), 10);
@@ -38,9 +39,6 @@
                 const hashSelect = window.location.hash.match(/select=(\d+)/);
                 if (hashSelect) {
                     selectedKartId = parseInt(hashSelect[1], 10);
-                } else {
-                    const savedCar = parseInt(localStorage.getItem('horizon_selected_car'), 10);
-                    if (!isNaN(savedCar) && savedCar >= 1 && savedCar <= KARTS.length) selectedKartId = savedCar;
                 }
             }
         } catch (e) { }
@@ -1533,7 +1531,6 @@
 
         function selectCar(id) {
             selectedKartId = id;
-            try { localStorage.setItem('horizon_selected_car', id.toString()); } catch (e) { }
             const kart = KARTS.find(k => k.id === id);
             if (!kart) return;
 

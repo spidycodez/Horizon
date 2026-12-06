@@ -47,11 +47,33 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+firebase-debug.log*
+database-debug.log*
 *.tmp
 *.bak
 *.orig
 tmp/
 temp/
+
+# --- Database Dumps, Local DBs & Backups ---
+*.sql
+*.dump
+*.sqlite
+*.sqlite3
+*.db
+*.mdb
+*.rdb
+backups/
+
+# --- Local Tooling & Deployment Cache ---
+.firebase/
+.vercel/
+coverage/
+*.lcov
+playwright-report/
+test-results/
+*.map
+security-report*.json
 
 # --- Environment & Credentials ---
 .env

@@ -102,7 +102,7 @@
             }
 
             function renderLeaderboard() {
-                const lb = getLeaderboardData().sort((a, b) => b.score - a.score).slice(0, 5);
+                const lb = getLeaderboardData().sort((a, b) => b.score - a.score);
                 const currentUser = getCurrentUser().toUpperCase();
                 leaderboardListContainer.innerHTML = '';
 

@@ -1255,33 +1255,49 @@
             return root;
         }
 
-        // Preload 3D Models
+        // Preload 3D Models (Prioritize selected player car first!)
         const gltfLoader = new THREE.GLTFLoader();
         const loadStatusEl = document.getElementById('model-load-status');
+        const loadingModels = {};
+
+        function loadSingleCarModel(kart, onComplete) {
+            if (!kart || loadedModels[kart.id] || loadingModels[kart.id]) {
+                if (onComplete) onComplete();
+                return;
+            }
+            loadingModels[kart.id] = true;
+            gltfLoader.load(
+                encodeURI(kart.file),
+                (gltf) => {
+                    const prepared = normalize3DCar(gltf.scene, kart);
+                    loadedModels[kart.id] = prepared;
+                    delete loadingModels[kart.id];
+                    loadedCount++;
+                    if (loadStatusEl) loadStatusEl.innerText = `READY: ${loadedCount}/${KARTS.length} 3D CARS`;
+
+                    // If the currently selected car just loaded, update player immediately
+                    if (kart.id === selectedKartId) {
+                        updatePlayerCarMesh();
+                    }
+                    preWarmTrafficPool();
+                    if (onComplete) onComplete();
+                },
+                undefined,
+                (err) => {
+                    console.warn(`Could not load ${kart.file}, using procedural fallback:`, err);
+                    delete loadingModels[kart.id];
+                    loadedCount++;
+                    if (loadStatusEl) loadStatusEl.innerText = `${loadedCount}/${KARTS.length} CARS READY`;
+                    if (onComplete) onComplete();
+                }
+            );
+        }
 
         function loadAllCarModels() {
-            KARTS.forEach(kart => {
-                gltfLoader.load(
-                    encodeURI(kart.file),
-                    (gltf) => {
-                        const prepared = normalize3DCar(gltf.scene, kart);
-                        loadedModels[kart.id] = prepared;
-                        loadedCount++;
-                        if (loadStatusEl) loadStatusEl.innerText = `READY: ${loadedCount}/${KARTS.length} 3D CARS`;
-
-                        // If the currently selected car just loaded, update player
-                        if (kart.id === selectedKartId) {
-                            updatePlayerCarMesh();
-                        }
-                        preWarmTrafficPool();
-                    },
-                    undefined,
-                    (err) => {
-                        console.warn(`Could not load ${kart.file}, using procedural fallback:`, err);
-                        loadedCount++;
-                        if (loadStatusEl) loadStatusEl.innerText = `${loadedCount}/${KARTS.length} CARS READY`;
-                    }
-                );
+            const primaryKart = KARTS.find(k => k.id === selectedKartId) || KARTS[0];
+            const restKarts = KARTS.filter(k => k.id !== primaryKart.id);
+            loadSingleCarModel(primaryKart, () => {
+                restKarts.forEach(kart => loadSingleCarModel(kart));
             });
         }
         loadAllCarModels();
@@ -1536,7 +1552,10 @@
                 if (badge) badge.innerText = isSelected ? 'SELECTED' : 'SELECT';
             });
 
-            // Update real-time 3D player car model
+            // Update real-time 3D player car model (and prioritize loading if not yet cached)
+            if (!loadedModels[id]) {
+                loadSingleCarModel(kart);
+            }
             updatePlayerCarMesh();
         }
 
@@ -2207,6 +2226,11 @@
             syncPilotSession();
             initAudio();
             startEngineSound();
+            const activeKart = KARTS.find(k => k.id === selectedKartId);
+            if (activeKart && !loadedModels[selectedKartId]) {
+                loadSingleCarModel(activeKart);
+            }
+            updatePlayerCarMesh();
 
             trafficPool.forEach(slot => {
                 slot.active = false;
